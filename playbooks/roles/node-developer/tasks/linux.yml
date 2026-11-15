@@ -1,0 +1,6 @@
+---
+- name: "Install JetBrains WebStorm"
+  become: true
+  community.general.snap:
+    name: webstorm
+    classic: true

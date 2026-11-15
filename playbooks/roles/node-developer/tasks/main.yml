@@ -1,7 +1,6 @@
 ---
 - name: 'Install node version manager {{ nvm.version }}'
   git:
-  args:
     repo: https://github.com/creationix/nvm.git
     dest: ~/.nvm
     version: "{{ nvm.version }}"
@@ -17,11 +16,15 @@
 
 - name: 'Install node {{ nvm.node_version }}'
   shell: 'source "$HOME/.nvm/nvm.sh" && nvm install {{ nvm.node_version }}'
+  args:
+    executable: /bin/bash
   register: nvm_install_result
   changed_when: "'is already installed.' not in nvm_install_result.stdout and 'is already installed.' not in nvm_install_result.stderr"
 
 - name: 'Register node dirname'
   shell: 'source "$HOME/.nvm/nvm.sh" && echo "$(dirname $(nvm which {{ nvm.node_version }}))"'
+  args:
+    executable: /bin/bash
   register: node_dirname_result
   changed_when: false
 
@@ -34,15 +37,4 @@
   with_items:
     - yarn
 
-- name: "Install JetBrains WebStorm"
-  community.general.homebrew_cask:
-    name: webstorm
-    state: present
-
-- name: "Create JetBrains WebStorm shortcut"
-  copy:
-    dest: /usr/local/bin/webstorm
-    mode: +x
-    content: |
-      #!/bin/sh
-      open -na "WebStorm.app" --args "$@"
+- include_tasks: "{{ ansible_system | lower }}.yml"

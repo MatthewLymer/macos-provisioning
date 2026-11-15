@@ -1,5 +1,12 @@
 ---
-- name: "Install Postman"
+- name: "Install Postman (macOS)"
+  when: ansible_system == 'Darwin'
   community.general.homebrew_cask:
     name: postman
     state: present
+
+- name: "Install Postman (Linux)"
+  when: ansible_system == 'Linux'
+  become: true
+  community.general.snap:
+    name: postman

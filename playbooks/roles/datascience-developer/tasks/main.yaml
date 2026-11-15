@@ -1,4 +1,5 @@
 - name: "Install Octave"
-  community.general.homebrew:
+  become: "{{ ansible_system == 'Linux' }}"
+  ansible.builtin.package:
     name: octave
     state: present
