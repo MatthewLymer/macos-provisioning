@@ -22,19 +22,22 @@
 - name: "Install gcloud : Update path for google-cloud-sdk"
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: google-cloud-sdk path"
-    path: "~/.zshrc"
+    path: "{{ item }}"
     create: true
     block: |
       export PATH=$PATH:$HOME/google-cloud-sdk/bin
+  loop:
+    - ~/.zshrc
+    - ~/.bashrc
 
 - name: "Install terraform switch (macOS)"
-  when: ansible_system == 'Darwin'
+  when: ansible_facts['system'] == 'Darwin'
   community.general.homebrew:
     name: warrensbox/tap/tfswitch
     state: present
 
 - name: "Install terraform switch (Linux)"
-  when: ansible_system == 'Linux'
+  when: ansible_facts['system'] == 'Linux'
   become: true
   shell: curl -fsSL https://raw.githubusercontent.com/warrensbox/terraform-switcher/master/install.sh | bash
   args:

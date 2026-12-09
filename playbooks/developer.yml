@@ -6,26 +6,21 @@
   pre_tasks:
     - name: "Ensure user is not running as root"
       ansible.builtin.assert:
-        that: ansible_user_id != 'root'
+        that: ansible_facts['user_id'] != 'root'
     - name: "Ensure current user has admin privileges"
       ansible.builtin.shell:
-        cmd: "groups | grep -q -w {{ 'admin' if ansible_system == 'Darwin' else 'sudo' }}"
+        cmd: "groups | grep -q -w {{ 'admin' if ansible_facts['system'] == 'Darwin' else 'sudo' }}"
       changed_when: false
     - name: "Ensure sudo password is provided"
       become: true
       ansible.builtin.command: "true"
       changed_when: false
     - name: "Update apt cache"
-      when: ansible_system == 'Linux'
+      when: ansible_facts['system'] == 'Linux'
       become: true
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
   roles:
     - any-developer
-    - datascience-developer
-    - web-developer
-    - dotnet-developer
-    - java-developer
-    - node-developer
     - site-reliability-engineer

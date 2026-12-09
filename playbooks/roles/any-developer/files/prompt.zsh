@@ -25,7 +25,7 @@ get_upstream() {
 }
 
 get_ahead_behind_counts() {
-    git rev-list --count --left-right head...$(get_upstream) 2>/dev/null
+    git rev-list --count --left-right HEAD...$(get_upstream) 2>/dev/null
 }
 
 format_git_prompt() {

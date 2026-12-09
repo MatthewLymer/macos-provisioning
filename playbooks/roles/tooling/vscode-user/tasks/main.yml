@@ -1,4 +1,4 @@
-- include_tasks: "{{ ansible_system | lower }}.yml"
+- include_tasks: "{{ ansible_facts['system'] | lower }}.yml"
 
 - name: Install extensions
   shell: code --install-extension {{ item }}

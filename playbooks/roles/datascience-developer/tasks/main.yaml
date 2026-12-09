@@ -1,5 +1,0 @@
-- name: "Install Octave"
-  become: "{{ ansible_system == 'Linux' }}"
-  ansible.builtin.package:
-    name: octave
-    state: present

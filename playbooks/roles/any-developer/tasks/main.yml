@@ -1,13 +1,20 @@
 ---
-- name: Setup shell prompt
+- name: Setup zsh prompt
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
     path: ~/.zshrc
     create: true
-    block: "{{ lookup('file', 'prompt.sh') }}"
+    block: "{{ lookup('file', 'prompt.zsh') }}"
+
+- name: Setup bash prompt
+  blockinfile:
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
+    path: ~/.bashrc
+    create: true
+    block: "{{ lookup('file', 'prompt.bash') }}"
 
 - name: Install misc tools
-  become: "{{ ansible_system == 'Linux' }}"
+  become: "{{ ansible_facts['system'] == 'Linux' }}"
   ansible.builtin.package:
     name:
       - git-gui
@@ -15,4 +22,4 @@
       - htop
     state: present
 
-- include_tasks: "{{ ansible_system | lower }}.yml"
+- include_tasks: "{{ ansible_facts['system'] | lower }}.yml"
