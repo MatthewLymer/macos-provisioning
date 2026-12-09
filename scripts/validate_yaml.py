@@ -1,7 +1,4 @@
-"""Parse every YAML file under the given directories with Ansible's own loader.
-
-ansible-playbook --syntax-check does not open files loaded by include_tasks, so this catches errors it misses.
-"""
+"""ansible-playbook --syntax-check does not open files loaded by include_tasks."""
 
 import sys
 from pathlib import Path

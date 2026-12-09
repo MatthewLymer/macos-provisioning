@@ -1,5 +1,4 @@
 ---
-# Read-only checks, run after provisioning, that list anything the user still has to do by hand.
 - name: Check for remaining setup
   environment:
     # Tools installed this run may not be on the PATH of the shell that started the playbook yet.

@@ -45,8 +45,8 @@
     groups: docker
     append: true
 
-# Ubuntu's own passwordsafe package lags well behind upstream, so install the newest .deb from GitHub.
-# The repo also publishes Windows (3.x) releases with no .deb, so pick the newest release that has one for this system.
+# Ubuntu's passwordsafe package lags well behind upstream.
+# The newest release may be a Windows-only (3.x) one with no .deb.
 - name: "Install Password Safe : Find latest release"
   ansible.builtin.uri:
     url: https://api.github.com/repos/pwsafe/pwsafe/releases?per_page=20

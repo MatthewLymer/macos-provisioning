@@ -1,8 +1,8 @@
 PYTHON  ?= 3.12
 ANSIBLE ?= ansible
 UV      := $(HOME)/.local/bin/uv
-# ansible-playbook comes from ansible-core; $(ANSIBLE) adds the collections (community.general etc.).
-# The warning filter hides a DSA deprecation that ansible-core triggers when it loads cryptography.
+# uv warns when the executable comes from a dependency, and ansible-playbook is in ansible-core, not ansible.
+# cryptography 51 deprecated DSA, and ansible-core imports its DSA classes on startup even when no DSA key is used.
 RUN     := PYTHONWARNINGS='ignore:DSA is deprecated' $(UV) tool run --python $(PYTHON) --from ansible-core --with $(ANSIBLE)
 OS      := $(shell uname -s)
 
@@ -15,7 +15,6 @@ validate: check-deps
 	@$(RUN) python -I scripts/validate_yaml.py playbooks
 	@$(RUN) ansible-playbook playbooks/developer.yml --syntax-check --inventory ./playbooks/local-inventory >/dev/null
 
-# Checks only: anything missing is reported with instructions for installing it, never installed here.
 .PHONY: check-deps
 check-deps:
 ifeq ($(OS),Darwin)

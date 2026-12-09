@@ -1,6 +1,5 @@
 #!/bin/sh
-# PostToolUse hook: after Claude edits a YAML file, run `make validate`.
-# Exit code 2 sends the errors back to Claude so it fixes them straight away.
+# Exit code 2 feeds the errors back to Claude so it fixes them straight away.
 
 file=$(jq -r '.tool_input.file_path // .tool_response.filePath // empty')
 

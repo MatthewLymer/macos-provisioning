@@ -11,7 +11,7 @@ Development environment provisioning for macOS and Ubuntu.
 - **Ubuntu:** `sudo apt install -y make curl`
 - **Both:** [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`
 
-`make provision` checks these first. If one is missing it stops and explains how to install it; it never installs them itself.
+`make provision` checks for these and explains how to install any that are missing.
 
 ## Provision your machine
 

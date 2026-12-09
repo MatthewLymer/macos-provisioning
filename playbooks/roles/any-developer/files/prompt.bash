@@ -1,7 +1,4 @@
-#
-# Bash port of prompt.zsh.
-# Colours are wrapped in \001 and \002 so bash does not count them toward the prompt's width.
-#
+# \001 and \002 stop bash counting colour codes toward the prompt's width.
 
 __prompt_color() {
     printf '\001\033[%sm\002' "$1"
