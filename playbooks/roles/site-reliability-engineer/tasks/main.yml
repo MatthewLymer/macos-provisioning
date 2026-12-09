@@ -1,35 +1,31 @@
 ---
-- block:
-  - name: "Install gcloud : Check existing installation"
-    shell: hash gcloud
-    failed_when: false
-    register: hash_gcloud
-    changed_when: false
+# Packages put gcloud and docker-credential-gcloud (used to push to Artifact Registry) on the default PATH.
+# Older runs installed to ~/google-cloud-sdk and appended it to PATH in the shell rc files. That is left in place,
+# but because it was appended, the packaged gcloud is found first.
+- name: "Install gcloud (macOS)"
+  when: ansible_facts['system'] == 'Darwin'
+  community.general.homebrew_cask:
+    name: gcloud-cli
+    state: present
 
-  - when: hash_gcloud.rc != 0
-    block:
-      - name: "Install gcloud : Download install file"
-        get_url:
-          url: https://sdk.cloud.google.com
-          dest: /tmp/install-google-cloud-sdk.sh
-          mode: '+x'
+- when: ansible_facts['system'] == 'Linux'
+  become: true
+  block:
+  - name: "Install gcloud (Linux) : Add apt repository"
+    ansible.builtin.deb822_repository:
+      name: google-cloud-sdk
+      uris: https://packages.cloud.google.com/apt
+      suites: cloud-sdk
+      components: main
+      architectures: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+      signed_by: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+    register: google_cloud_repo
 
-      - name: "Install gcloud : Execute install file"
-        shell: /tmp/install-google-cloud-sdk.sh --disable-prompts
-        args:
-          creates: ~/google-cloud-sdk/bin/gcloud
-
-- name: "Install gcloud : Update path for google-cloud-sdk"
-  notify: Shell config changed
-  blockinfile:
-    marker: "# {mark} ANSIBLE MANAGED BLOCK: google-cloud-sdk path"
-    path: "{{ item }}"
-    create: true
-    block: |
-      export PATH=$PATH:$HOME/google-cloud-sdk/bin
-  loop:
-    - ~/.zshrc
-    - ~/.bashrc
+  - name: "Install gcloud (Linux) : Install package"
+    ansible.builtin.apt:
+      name: google-cloud-cli
+      state: present
+      update_cache: "{{ google_cloud_repo.changed }}"
 
 - name: "Install terraform switch (macOS)"
   when: ansible_facts['system'] == 'Darwin'

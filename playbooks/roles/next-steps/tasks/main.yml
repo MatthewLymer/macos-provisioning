@@ -2,7 +2,7 @@
 - name: Check for remaining setup
   environment:
     # Tools installed this run may not be on the PATH of the shell that started the playbook yet.
-    PATH: "{{ ansible_facts['env']['HOME'] }}/google-cloud-sdk/bin:{{ ansible_facts['env']['HOME'] }}/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+    PATH: "{{ ansible_facts['env']['HOME'] }}/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
   check_mode: false
   block:
     - name: "Check git identity"
