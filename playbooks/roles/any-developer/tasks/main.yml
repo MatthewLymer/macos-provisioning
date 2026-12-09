@@ -1,29 +1,28 @@
 ---
-- name: Setup shell prompt
+- name: Setup zsh prompt
+  notify: Shell config changed
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
     path: ~/.zshrc
     create: true
-    block: "{{ lookup('file', 'prompt.sh') }}"
+    block: "{{ lookup('file', 'prompt.zsh') }}"
+
+- name: Setup bash prompt
+  notify: Shell config changed
+  blockinfile:
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
+    path: ~/.bashrc
+    create: true
+    block: "{{ lookup('file', 'prompt.bash') }}"
 
 - name: Install misc tools
-  community.general.homebrew:
-    name: "{{ item }}"
+  become: "{{ ansible_facts['system'] == 'Linux' }}"
+  ansible.builtin.package:
+    name:
+      - git-gui
+      - jq
+      - htop
+      - tmux
     state: present
-  with_items:
-    - git-gui
-    - jq
-    - htop
 
-- block: 
-  - name: "Install docker : Check existing installation"
-    shell: "which docker"
-    failed_when: false
-    register: which_docker
-    changed_when: false
-
-  - name: "Install docker : Install via homebrew cask"
-    when: which_docker.rc != 0
-    community.general.homebrew_cask:
-      name: docker
-      state: present  
+- include_tasks: "{{ ansible_facts['system'] | lower }}.yml"

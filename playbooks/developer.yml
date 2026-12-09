@@ -1,27 +1,35 @@
 ---
-- gather_facts: no
+- gather_facts: yes
   hosts: all
   vars:
     ansible_remote_tmp: /tmp
   pre_tasks:
+    - name: "Ensure user is not running as root"
+      ansible.builtin.assert:
+        that: ansible_facts['user_id'] != 'root'
     - name: "Ensure current user has admin privileges"
       ansible.builtin.shell:
-        cmd: 'groups | grep -q -w admin'
+        cmd: "groups | grep -q -w {{ 'admin' if ansible_facts['system'] == 'Darwin' else 'sudo' }}"
       changed_when: false
-    - name: "Ensure user is not running as root"
-      ansible.builtin.shell:
-        cmd: '[[ "$(whoami)" != "root" ]] || exit 1'
-      changed_when: false
-    - name: "Ensure sudo password is provided"
+    - name: "Ensure sudo password is correct"
       become: true
-      ansible.builtin.shell:
-        cmd: '[[ "$(whoami)" == "root" ]] || exit 1'
-      changed_when: false      
+      ansible.builtin.command: "true"
+      changed_when: false
+    - name: "Update apt cache"
+      when: ansible_facts['system'] == 'Linux'
+      become: true
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
   roles:
+    - computer
     - any-developer
-    - datascience-developer
-    - web-developer
-    - dotnet-developer
-    - java-developer
-    - node-developer
     - site-reliability-engineer
+  post_tasks:
+    - name: "Show next steps"
+      ansible.builtin.include_role:
+        name: next-steps
+  handlers:
+    - name: Shell config changed
+      ansible.builtin.set_fact:
+        shell_config_changed: true

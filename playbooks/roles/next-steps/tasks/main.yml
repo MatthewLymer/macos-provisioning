@@ -1,0 +1,76 @@
+---
+- name: Check for remaining setup
+  environment:
+    # Tools installed this run may not be on the PATH of the shell that started the playbook yet.
+    PATH: "{{ ansible_facts['env']['HOME'] }}/google-cloud-sdk/bin:{{ ansible_facts['env']['HOME'] }}/bin:/opt/homebrew/bin:/usr/local/bin:{{ ansible_facts['env']['PATH'] }}"
+  check_mode: false
+  block:
+    - name: "Check git identity"
+      ansible.builtin.shell: git config --global user.name && git config --global user.email
+      register: git_identity
+      changed_when: false
+      failed_when: false
+
+    - name: "Check GitHub CLI sign-in"
+      ansible.builtin.command: gh auth status
+      register: gh_auth
+      changed_when: false
+      failed_when: false
+
+    - name: "Check gcloud sign-in"
+      ansible.builtin.command: gcloud auth list --format=value(account)
+      register: gcloud_auth
+      changed_when: false
+      failed_when: false
+
+    - name: "Check for Terraform"
+      ansible.builtin.shell: command -v terraform
+      register: terraform_installed
+      changed_when: false
+      failed_when: false
+
+    - name: "Check docker group is active in this session"
+      when: ansible_facts['system'] == 'Linux'
+      ansible.builtin.command: id -nG
+      register: session_groups
+      changed_when: false
+      failed_when: false
+
+    - name: "Check RDP credentials"
+      when: ansible_facts['system'] == 'Linux'
+      become: true
+      ansible.builtin.command: grdctl --system status
+      register: grd_status
+      changed_when: false
+      failed_when: false
+
+    - name: "Check Docker is running"
+      when: ansible_facts['system'] == 'Darwin'
+      ansible.builtin.command: docker info
+      register: docker_info
+      changed_when: false
+      failed_when: false
+
+- name: Next steps
+  vars:
+    next_steps: >-
+      {{
+        (['Open a new terminal (or source ~/.bashrc / ~/.zshrc) to pick up shell changes.']
+          if shell_config_changed | default(false) else [])
+        + (['Set your git identity: git config --global user.name "Your Name" && git config --global user.email you@example.com']
+          if git_identity.rc != 0 else [])
+        + (['Sign in to GitHub: gh auth login']
+          if gh_auth.rc != 0 else [])
+        + (['Sign in to Google Cloud: gcloud init']
+          if gcloud_auth.rc != 0 or gcloud_auth.stdout | trim == '' else [])
+        + (['Install Terraform: run tfswitch (pick a version, or run it in a Terraform project).']
+          if terraform_installed.rc != 0 else [])
+        + (['Log out and back in (or run: newgrp docker) to use docker without sudo.']
+          if ansible_facts['system'] == 'Linux' and 'docker' not in session_groups.stdout.split() else [])
+        + (['Set RDP credentials for remote login (it prompts for them), then restart the service: sudo grdctl --system rdp set-credentials && sudo systemctl restart gnome-remote-desktop']
+          if ansible_facts['system'] == 'Linux' and grd_status.stdout is not search('Username:\s+\(hidden\)') else [])
+        + (['Open Docker Desktop once to finish setting it up.']
+          if ansible_facts['system'] == 'Darwin' and docker_info.rc != 0 else [])
+      }}
+  ansible.builtin.debug:
+    msg: "{{ next_steps if next_steps else 'Nothing else to do.' }}"

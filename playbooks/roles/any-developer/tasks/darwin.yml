@@ -1,0 +1,44 @@
+---
+- name: Add Homebrew to shell
+  notify: Shell config changed
+  blockinfile:
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: homebrew"
+    path: ~/.zprofile
+    create: true
+    block: |
+      eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+
+- name: Install GitHub CLI
+  community.general.homebrew:
+    name: gh
+    state: present
+
+- block:
+  - name: "Install docker : Check existing installation"
+    shell: "which docker"
+    failed_when: false
+    register: which_docker
+    changed_when: false
+
+  - name: "Install docker : Install via homebrew cask"
+    when: which_docker.rc != 0
+    community.general.homebrew_cask:
+      name: docker
+      state: present
+
+- when: install_xcode | bool
+  block:
+  - name: "Install Xcode : Install mas"
+    community.general.homebrew:
+      name: mas
+      state: present
+
+  - name: "Install Xcode : Install from App Store"
+    community.general.mas:
+      id: 497799835
+      state: present
+
+  - name: "Install Xcode : Select Xcode and accept license"
+    become: true
+    shell: xcode-select -s /Applications/Xcode.app && xcodebuild -license accept
+    changed_when: false

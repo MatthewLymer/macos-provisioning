@@ -1,0 +1,80 @@
+---
+- name: Install zsh
+  become: true
+  ansible.builtin.apt:
+    name: zsh
+    state: present
+
+- name: Create git-gui shortcut
+  become: true
+  ansible.builtin.copy:
+    dest: /usr/local/bin/git-gui
+    mode: "0755"
+    content: |
+      #!/bin/sh
+      exec git gui "$@"
+
+- name: "Install GitHub CLI : Add apt repository"
+  become: true
+  ansible.builtin.deb822_repository:
+    name: github-cli
+    uris: https://cli.github.com/packages
+    suites: stable
+    components: main
+    architectures: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}"
+    signed_by: https://cli.github.com/packages/githubcli-archive-keyring.gpg
+  register: github_cli_repo
+
+- name: "Install GitHub CLI : Install package"
+  become: true
+  ansible.builtin.apt:
+    name: gh
+    state: present
+    update_cache: "{{ github_cli_repo.changed }}"
+
+- name: Install docker
+  become: true
+  ansible.builtin.apt:
+    name: docker.io
+    state: present
+
+- name: Add user to docker group
+  become: true
+  ansible.builtin.user:
+    name: "{{ ansible_facts['user_id'] }}"
+    groups: docker
+    append: true
+
+# Ubuntu's passwordsafe package lags well behind upstream.
+# The newest release may be a Windows-only (3.x) one with no .deb.
+- name: "Install Password Safe : Find latest release"
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/pwsafe/pwsafe/releases?per_page=20
+    return_content: true
+  register: pwsafe_releases
+
+- name: "Install Password Safe : Pick package for this system"
+  vars:
+    pwsafe_asset_pattern: >-
+      ^passwordsafe-{{ ansible_facts['distribution'] | lower }}{{ ansible_facts['distribution_major_version'] }}-.*-{{
+        {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}\.deb$
+  ansible.builtin.set_fact:
+    pwsafe_deb_url: >-
+      {{ pwsafe_releases.json
+         | rejectattr('prerelease') | rejectattr('draft')
+         | map(attribute='assets') | flatten
+         | selectattr('name', 'match', pwsafe_asset_pattern)
+         | map(attribute='browser_download_url') | first | default('') }}
+
+- name: "Install Password Safe : Check a package was found"
+  ansible.builtin.assert:
+    that: pwsafe_deb_url != ''
+    fail_msg: >-
+      No Password Safe .deb for {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}
+      ({{ ansible_facts['architecture'] }}) in the recent GitHub releases.
+    quiet: true
+
+- name: "Install Password Safe : Install package"
+  become: true
+  ansible.builtin.apt:
+    deb: "{{ pwsafe_deb_url }}"

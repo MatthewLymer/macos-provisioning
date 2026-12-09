@@ -1,0 +1,119 @@
+---
+- name: "Configure RDP remote login : Install GNOME Remote Desktop"
+  become: true
+  ansible.builtin.apt:
+    name: gnome-remote-desktop
+    state: present
+
+- name: "Configure RDP remote login : Create TLS certificate"
+  become: true
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - req
+      - -x509
+      - -newkey
+      - rsa:4096
+      - -nodes
+      - -days
+      - "3650"
+      - -subj
+      - "/CN={{ ansible_facts['hostname'] }}"
+      - -keyout
+      - "{{ grd_tls_dir }}/rdp-tls.key"
+      - -out
+      - "{{ grd_tls_dir }}/rdp-tls.crt"
+    creates: "{{ grd_tls_dir }}/rdp-tls.crt"
+
+- name: "Configure RDP remote login : Set TLS file ownership"
+  become: true
+  ansible.builtin.file:
+    path: "{{ grd_tls_dir }}/{{ item.name }}"
+    owner: gnome-remote-desktop
+    group: gnome-remote-desktop
+    mode: "{{ item.mode }}"
+  loop:
+    - { name: rdp-tls.key, mode: "0600" }
+    - { name: rdp-tls.crt, mode: "0644" }
+
+- name: "Configure RDP remote login : Read current settings"
+  become: true
+  ansible.builtin.command: grdctl --system status
+  register: grd_status
+  changed_when: false
+
+- name: "Configure RDP remote login : Use TLS certificate"
+  become: true
+  ansible.builtin.command: "grdctl --system rdp set-tls-{{ item.kind }} {{ grd_tls_dir }}/rdp-tls.{{ item.ext }}"
+  when: >-
+    grd_status.stdout is not search('TLS ' ~ item.label ~ ': ' ~ (grd_tls_dir ~ '/rdp-tls.' ~ item.ext) | regex_escape)
+  loop:
+    - { kind: key, ext: key, label: key }
+    - { kind: cert, ext: crt, label: certificate }
+
+- name: "Configure RDP remote login : Enable RDP"
+  become: true
+  ansible.builtin.command: grdctl --system rdp enable
+  when: grd_status.stdout is not search('Status:\\s+enabled')
+
+- name: "Configure RDP remote login : Start remote login service"
+  become: true
+  ansible.builtin.systemd_service:
+    name: gnome-remote-desktop.service
+    enabled: true
+    state: started
+
+- name: "Configure RDP remote login : Allow RDP through the firewall"
+  become: true
+  community.general.ufw:
+    rule: allow
+    port: "3389"
+    proto: tcp
+
+- name: "Keep awake on mains power : Read automatic suspend setting"
+  ansible.builtin.command: gsettings get org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type
+  register: suspend_on_ac
+  changed_when: false
+
+- name: "Keep awake on mains power : Turn off automatic suspend"
+  ansible.builtin.command: gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing
+  when: suspend_on_ac.stdout != "'nothing'"
+
+- name: "Keep awake with lid closed : Create logind drop-in directory"
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
+- name: "Keep awake with lid closed : Ignore lid switch at the system level"
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/lid.conf
+    content: |
+      [Login]
+      HandleLidSwitch=ignore
+      HandleLidSwitchExternalPower=ignore
+      HandleLidSwitchDocked=ignore
+    mode: "0644"
+  register: logind_lid
+
+- name: "Keep awake with lid closed : Reload logind"
+  become: true
+  ansible.builtin.command: systemctl kill --signal=HUP systemd-logind
+  when: logind_lid is changed
+
+- name: "Keep awake with lid closed : Read GNOME lid settings"
+  ansible.builtin.command: "gsettings get org.gnome.settings-daemon.plugins.power {{ item }}"
+  register: gnome_lid
+  changed_when: false
+  loop:
+    - lid-close-ac-action
+    - lid-close-battery-action
+
+- name: "Keep awake with lid closed : Do nothing when the lid closes in GNOME"
+  ansible.builtin.command: "gsettings set org.gnome.settings-daemon.plugins.power {{ item.item }} nothing"
+  when: item.stdout != "'nothing'"
+  loop: "{{ gnome_lid.results }}"
+  loop_control:
+    label: "{{ item.item }}"
