@@ -3,8 +3,6 @@
   hosts: all
   vars:
     ansible_remote_tmp: /tmp
-    # Keep workers on the terminal where the Makefile ran sudo -v, so sudo uses that cached login.
-    ansible_worker_session_isolation: false
   pre_tasks:
     - name: "Ensure user is not running as root"
       ansible.builtin.assert:
@@ -13,7 +11,7 @@
       ansible.builtin.shell:
         cmd: "groups | grep -q -w {{ 'admin' if ansible_facts['system'] == 'Darwin' else 'sudo' }}"
       changed_when: false
-    - name: "Ensure sudo access (cached by sudo -v in the Makefile)"
+    - name: "Ensure sudo password is correct"
       become: true
       ansible.builtin.command: "true"
       changed_when: false

@@ -4,8 +4,14 @@ Development environment provisioning for macOS and Ubuntu.
 
 ## Prerequisites
 
-- **macOS:** none. Running `make` the first time prompts to install the Xcode Command Line Tools; accept, then re-run.
+- **macOS:**
+  - Xcode Command Line Tools: running `make` the first time prompts to install them; accept, then re-run.
+  - [Homebrew](https://brew.sh), with `brew` on your PATH (follow the installer's "Next steps", then open a new terminal).
+  - Rosetta 2 on Apple Silicon: `sudo softwareupdate --install-rosetta --agree-to-license`
 - **Ubuntu:** `sudo apt install -y make curl`
+- **Both:** [uv](https://docs.astral.sh/uv/): `curl -LsSf https://astral.sh/uv/install.sh | sh`
+
+`make provision` checks these first. If one is missing it stops and explains how to install it; it never installs them itself.
 
 ## Provision your machine
 
@@ -13,8 +19,14 @@ Development environment provisioning for macOS and Ubuntu.
 make provision
 ```
 
-Ansible and a suitable Python are installed automatically via [uv](https://docs.astral.sh/uv/).
+You are asked for your sudo password (`BECOME password`) once at the start.
+
+Ansible and a suitable Python are fetched automatically by uv.
 Override versions with `make provision PYTHON=3.13 ANSIBLE='ansible==11.*'`.
+
+## Notes
+
+- Provisioning is meant to run on the machine being set up, from a terminal in its desktop session. Running it over SSH is not supported: some settings (such as the Ubuntu power and lid settings, applied with `gsettings`) only take effect inside the logged-in desktop session.
 
 ## Options
 
