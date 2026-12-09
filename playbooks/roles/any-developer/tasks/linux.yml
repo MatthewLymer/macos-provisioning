@@ -44,3 +44,37 @@
     name: "{{ ansible_facts['user_id'] }}"
     groups: docker
     append: true
+
+# Ubuntu's own passwordsafe package lags well behind upstream, so install the newest .deb from GitHub.
+# The repo also publishes Windows (3.x) releases with no .deb, so pick the newest release that has one for this system.
+- name: "Install Password Safe : Find latest release"
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/pwsafe/pwsafe/releases?per_page=20
+    return_content: true
+  register: pwsafe_releases
+
+- name: "Install Password Safe : Pick package for this system"
+  vars:
+    pwsafe_asset_pattern: >-
+      ^passwordsafe-{{ ansible_facts['distribution'] | lower }}{{ ansible_facts['distribution_major_version'] }}-.*-{{
+        {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts['architecture']] }}\.deb$
+  ansible.builtin.set_fact:
+    pwsafe_deb_url: >-
+      {{ pwsafe_releases.json
+         | rejectattr('prerelease') | rejectattr('draft')
+         | map(attribute='assets') | flatten
+         | selectattr('name', 'match', pwsafe_asset_pattern)
+         | map(attribute='browser_download_url') | first | default('') }}
+
+- name: "Install Password Safe : Check a package was found"
+  ansible.builtin.assert:
+    that: pwsafe_deb_url != ''
+    fail_msg: >-
+      No Password Safe .deb for {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_major_version'] }}
+      ({{ ansible_facts['architecture'] }}) in the recent GitHub releases.
+    quiet: true
+
+- name: "Install Password Safe : Install package"
+  become: true
+  ansible.builtin.apt:
+    deb: "{{ pwsafe_deb_url }}"
