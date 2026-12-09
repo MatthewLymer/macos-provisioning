@@ -45,6 +45,12 @@
     groups: docker
     append: true
 
+- name: Install Ghostty
+  become: true
+  ansible.builtin.apt:
+    name: ghostty
+    state: present
+
 # Ubuntu's passwordsafe package lags well behind upstream.
 # The newest release may be a Windows-only (3.x) one with no .deb.
 - name: "Install Password Safe : Find latest release"
