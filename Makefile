@@ -8,7 +8,13 @@ OS      := $(shell uname -s)
 
 .PHONY: provision
 provision: install-deps
-	$(RUN) ansible-playbook playbooks/developer.yml --ask-become-pass --inventory ./playbooks/local-inventory
+	$(RUN) ansible-playbook playbooks/developer.yml --inventory ./playbooks/local-inventory
+
+.PHONY: validate
+validate:
+	@test -x $(UV) || { echo "uv not found at $(UV); run make provision first" >&2; exit 1; }
+	@$(RUN) python -I scripts/validate_yaml.py playbooks
+	@$(RUN) ansible-playbook playbooks/developer.yml --syntax-check --inventory ./playbooks/local-inventory >/dev/null
 
 .PHONY: install-deps
 install-deps:

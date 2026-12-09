@@ -37,6 +37,14 @@
       changed_when: false
       failed_when: false
 
+    - name: "Check RDP credentials"
+      when: ansible_facts['system'] == 'Linux'
+      become: true
+      ansible.builtin.command: grdctl --system status
+      register: grd_status
+      changed_when: false
+      failed_when: false
+
     - name: "Check Docker is running"
       when: ansible_facts['system'] == 'Darwin'
       ansible.builtin.command: docker info
@@ -60,6 +68,8 @@
           if terraform_installed.rc != 0 else [])
         + (['Log out and back in (or run: newgrp docker) to use docker without sudo.']
           if ansible_facts['system'] == 'Linux' and 'docker' not in session_groups.stdout.split() else [])
+        + (['Set RDP credentials for remote login (it prompts for them), then restart the service: sudo grdctl --system rdp set-credentials && sudo systemctl restart gnome-remote-desktop']
+          if ansible_facts['system'] == 'Linux' and grd_status.stdout is not search('Username:\s+\(hidden\)') else [])
         + (['Open Docker Desktop once to finish setting it up.']
           if ansible_facts['system'] == 'Darwin' and docker_info.rc != 0 else [])
       }}
