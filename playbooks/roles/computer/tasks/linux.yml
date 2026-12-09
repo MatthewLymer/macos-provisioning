@@ -78,3 +78,42 @@
 - name: "Keep awake on mains power : Turn off automatic suspend"
   ansible.builtin.command: gsettings set org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type nothing
   when: suspend_on_ac.stdout != "'nothing'"
+
+- name: "Keep awake with lid closed : Create logind drop-in directory"
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
+- name: "Keep awake with lid closed : Ignore lid switch at the system level"
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/lid.conf
+    content: |
+      [Login]
+      HandleLidSwitch=ignore
+      HandleLidSwitchExternalPower=ignore
+      HandleLidSwitchDocked=ignore
+    mode: "0644"
+  register: logind_lid
+
+- name: "Keep awake with lid closed : Reload logind"
+  become: true
+  ansible.builtin.command: systemctl kill --signal=HUP systemd-logind
+  when: logind_lid is changed
+
+- name: "Keep awake with lid closed : Read GNOME lid settings"
+  ansible.builtin.command: "gsettings get org.gnome.settings-daemon.plugins.power {{ item }}"
+  register: gnome_lid
+  changed_when: false
+  loop:
+    - lid-close-ac-action
+    - lid-close-battery-action
+
+- name: "Keep awake with lid closed : Do nothing when the lid closes in GNOME"
+  ansible.builtin.command: "gsettings set org.gnome.settings-daemon.plugins.power {{ item.item }} nothing"
+  when: item.stdout != "'nothing'"
+  loop: "{{ gnome_lid.results }}"
+  loop_control:
+    label: "{{ item.item }}"
