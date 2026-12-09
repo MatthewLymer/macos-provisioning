@@ -1,5 +1,6 @@
 ---
 - name: Setup zsh prompt
+  notify: Shell config changed
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
     path: ~/.zshrc
@@ -7,6 +8,7 @@
     block: "{{ lookup('file', 'prompt.zsh') }}"
 
 - name: Setup bash prompt
+  notify: Shell config changed
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: shell prompt"
     path: ~/.bashrc

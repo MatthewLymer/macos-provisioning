@@ -24,3 +24,11 @@
   roles:
     - any-developer
     - site-reliability-engineer
+  post_tasks:
+    - name: "Show next steps"
+      ansible.builtin.include_role:
+        name: next-steps
+  handlers:
+    - name: Shell config changed
+      ansible.builtin.set_fact:
+        shell_config_changed: true

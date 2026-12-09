@@ -20,6 +20,7 @@
           creates: ~/google-cloud-sdk/bin/gcloud
 
 - name: "Install gcloud : Update path for google-cloud-sdk"
+  notify: Shell config changed
   blockinfile:
     marker: "# {mark} ANSIBLE MANAGED BLOCK: google-cloud-sdk path"
     path: "{{ item }}"
