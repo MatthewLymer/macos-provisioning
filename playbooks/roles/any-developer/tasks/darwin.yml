@@ -13,6 +13,11 @@
     name: gh
     state: present
 
+- name: Install Ghostty
+  community.general.homebrew_cask:
+    name: ghostty
+    state: present
+
 - block:
   - name: "Install docker : Check existing installation"
     shell: "which docker"
