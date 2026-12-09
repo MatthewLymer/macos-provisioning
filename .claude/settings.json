@@ -1,12 +1,11 @@
 {
   "hooks": {
-    "PostToolUse": [
+    "Stop": [
       {
-        "matcher": "Write|Edit",
         "hooks": [
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-yaml.sh",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop-validate-yaml.sh",
             "statusMessage": "Validating YAML..."
           }
         ]
