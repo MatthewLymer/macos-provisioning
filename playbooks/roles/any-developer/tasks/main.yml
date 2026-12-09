@@ -22,6 +22,7 @@
       - git-gui
       - jq
       - htop
+      - tmux
     state: present
 
 - include_tasks: "{{ ansible_facts['system'] | lower }}.yml"
