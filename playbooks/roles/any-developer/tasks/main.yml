@@ -25,4 +25,11 @@
       - tmux
     state: present
 
+- name: Setup tmux config
+  blockinfile:
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: tmux config"
+    path: ~/.tmux.conf
+    create: true
+    block: "{{ lookup('file', 'tmux.conf') }}"
+
 - include_tasks: "{{ ansible_facts['system'] | lower }}.yml"
