@@ -51,6 +51,15 @@
     name: ghostty
     state: present
 
+# Google offers no apt repository for Antigravity. The script installs the latest release, and updates it when re-run.
+- name: "Install Antigravity : Install or update to the latest release"
+  become: true
+  ansible.builtin.script:
+    cmd: install-antigravity.sh
+    executable: /bin/bash
+  register: antigravity_install
+  changed_when: antigravity_install.stdout is not search('is up to date')
+
 # Ubuntu's passwordsafe package lags well behind upstream.
 # The newest release may be a Windows-only (3.x) one with no .deb.
 - name: "Install Password Safe : Find latest release"

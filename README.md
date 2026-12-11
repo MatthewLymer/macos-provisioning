@@ -28,6 +28,8 @@ Override versions with `make provision PYTHON=3.13 ANSIBLE='ansible==11.*'`.
 
 - Provisioning is meant to run on the machine being set up, from a terminal in its desktop session. Running it over SSH is not supported: some settings (such as the Ubuntu power and lid settings, applied with `gsettings`) only take effect inside the logged-in desktop session.
 
+- On Ubuntu, Google Antigravity is installed to `/opt/antigravity` by a script, since Google offers no apt repository for it. Re-running `make provision` updates it.
+
 ## Options
 
 Set in `playbooks/group_vars/all.yml`:
