@@ -3,3 +3,4 @@ dependencies:
     vars:
       extensions:
         - DavidAnson.vscode-markdownlint
+        - letmaik.git-tree-compare
